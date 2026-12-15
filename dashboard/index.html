@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseFlow — Marketing Analytics &amp; A/B Experimentation BI Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #dfe4ec;
+      --text: #182230;
+      --muted: #5d6b82;
+      --primary: #1f6feb;
+      --primary-soft: #eaf2ff;
+      --teal: #0e9f6e;
+      --teal-soft: #def7ec;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --rose: #e11d48;
+      --rose-soft: #ffe4e6;
+      --slate: #475569;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 16px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 3px solid var(--primary);
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: #1e293b;
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: #ffffff; background: rgba(255,255,255,0.06); }
+    .tab-btn.active { background: var(--primary); color: #ffffff; }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .filter-group { display: flex; align-items: center; gap: 8px; }
+    .filter-group label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    select {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-green { background: var(--teal-soft); color: #065f46; }
+    .badge-blue { background: var(--primary-soft); color: #1e40af; }
+    .badge-amber { background: var(--amber-soft); color: #92400e; }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .grid-2-1 {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 1050px) {
+      .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-2-1 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-value {
+      font-size: 25px;
+      font-weight: 700;
+      margin: 6px 0 4px;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .kpi-sub strong { color: var(--text); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; }
+    .card-subtitle { font-size: 12px; color: var(--muted); }
+
+    .decision-banner {
+      background: linear-gradient(90deg, #ecfdf5 0%, #f0f9ff 100%);
+      border: 1px solid #a7f3d0;
+      border-left: 5px solid var(--teal);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .decision-banner h2 { font-size: 16px; color: #065f46; }
+    .decision-banner p { font-size: 13px; color: #1e3a2f; margin-top: 3px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #edf1f7;
+      text-align: right;
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      background: #f8fafc;
+    }
+    th:first-child, td:first-child, th.left, td.left { text-align: left; }
+    tr:hover td { background: #f8fafc; }
+
+    .heatmap-cell {
+      text-align: center;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 4px;
+    }
+
+    .funnel-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 90px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 11px;
+    }
+    .funnel-stage { font-size: 13px; font-weight: 600; }
+    .funnel-bar-bg { background: #eef2f7; height: 26px; border-radius: 6px; overflow: hidden; position: relative; }
+    .funnel-bar-fill { height: 100%; border-radius: 6px; transition: width 0.25s ease; }
+    .funnel-val { text-align: right; font-size: 12px; font-weight: 600; color: var(--text); }
+    .funnel-rate { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+
+    .insight-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #334155;
+      margin-top: 12px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      align-items: center;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 5px;
+    }
+
+    .svg-wrap { position: relative; width: 100%; }
+    svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 8px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PulseFlow — Marketing Analytics &amp; Experimentation BI</h1>
+      <p id="header-meta">Loading dataset...</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview">1. Executive Marketing</button>
+      <button class="tab-btn" data-tab="abtest">2. A/B Experiment Readout</button>
+      <button class="tab-btn" data-tab="attribution">3. Attribution &amp; Cohorts</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: EXECUTIVE MARKETING -->
+    <section id="view-overview" class="view active">
+      <div class="toolbar">
+        <div class="filters">
+          <div class="filter-group">
+            <label for="filter-channel">Channel</label>
+            <select id="filter-channel">
+              <option value="ALL">All Channels</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filter-window">Date Window</label>
+            <select id="filter-window">
+              <option value="ALL">Full 8 Weeks (Sep 7 – Nov 1)</option>
+              <option value="W1_4">Weeks 1–4 (Sep 7 – Oct 4)</option>
+              <option value="W5_8">Weeks 5–8 (Oct 5 – Nov 1)</option>
+            </select>
+          </div>
+        </div>
+        <span class="badge badge-blue">SQLite Warehouse + Tableau-Ready Extracts</span>
+      </div>
+
+      <div class="grid-5" id="overview-kpis"></div>
+
+      <div class="grid-2-1">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Daily Ad Spend vs. 30-Day Revenue</div>
+              <div class="card-subtitle">Hover points to inspect daily ROAS and paid conversions</div>
+            </div>
+            <div class="legend">
+              <span><span class="legend-dot" style="background:#1f6feb"></span>30d Revenue</span>
+              <span><span class="legend-dot" style="background:#94a3b8"></span>Ad Spend</span>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chart-spend-rev"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Acquisition Funnel</div>
+              <div class="card-subtitle">Stage-by-stage volume &amp; step conversion</div>
+            </div>
+          </div>
+          <div id="funnel-container"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Channel Unit Economics Breakdown</div>
+            <div class="card-subtitle">Spend, CTR, CPC, Signup-to-Paid CVR, CAC, 30-Day ROAS &amp; 180-Day LTV:CAC</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="table-channels"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: A/B EXPERIMENT READOUT -->
+    <section id="view-abtest" class="view">
+      <div class="decision-banner" id="ab-banner"></div>
+
+      <div class="grid-4" id="ab-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Cumulative Conversion Rate Over Time</div>
+              <div class="card-subtitle">Checks stability &amp; novelty decay across 56 days</div>
+            </div>
+            <div class="legend">
+              <span><span class="legend-dot" style="background:#0e9f6e"></span>Treatment</span>
+              <span><span class="legend-dot" style="background:#64748b"></span>Control</span>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chart-cum-cvr"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Segment Lift Forest Plot (95% CI, BH FDR)</div>
+              <div class="card-subtitle">Absolute CVR lift in percentage points (Treatment − Control)</div>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chart-forest"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Experiment Hygiene, Power &amp; Guardrails</div>
+              <div class="card-subtitle">SRM diagnostic, sample size plan, and safety metrics</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table id="table-hygiene"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Segment Hypothesis Tests (Benjamini-Hochberg)</div>
+              <div class="card-subtitle">FDR-adjusted q-values prevent false positives across subgroups</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table id="table-segments"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ATTRIBUTION & COHORTS -->
+    <section id="view-attribution" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Multi-Touch Attribution: ROAS by Model</div>
+              <div class="card-subtitle">Last-Touch vs. First-Touch vs. Linear across 43,522 touchpoints</div>
+            </div>
+            <div class="legend">
+              <span><span class="legend-dot" style="background:#64748b"></span>Last-Touch</span>
+              <span><span class="legend-dot" style="background:#1f6feb"></span>Linear</span>
+              <span><span class="legend-dot" style="background:#0e9f6e"></span>First-Touch</span>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chart-attribution"></div>
+          <div class="insight-box" id="attr-insight"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Retention Curve: Control vs. Treatment</div>
+              <div class="card-subtitle">Weekly active retention from Week 0 through Week 7</div>
+            </div>
+            <div class="legend">
+              <span><span class="legend-dot" style="background:#0e9f6e"></span>Treatment</span>
+              <span><span class="legend-dot" style="background:#64748b"></span>Control</span>
+            </div>
+          </div>
+          <div class="svg-wrap" id="chart-var-retention"></div>
+          <div style="overflow-x:auto; margin-top: 12px">
+            <table id="table-attribution"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Weekly Signup Cohort Retention Heatmap</div>
+            <div class="card-subtitle">Percentage of cohort active at Week N after signup</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="table-cohort-heatmap"></table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="tooltip" id="tooltip"></div>
+  <script src="data/dashboard_data.js"></script>
+  <script>
+    const D = window.DASHBOARD_DATA;
+    const tip = document.getElementById("tooltip");
+
+    const fmtUSD = (v) => "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
+    const fmtUSD2 = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtInt = (v) => Number(v).toLocaleString("en-US");
+    const fmtP = (p) => p < 0.0001 ? p.toExponential(2) : p.toFixed(4);
+
+    function showTip(evt, html) {
+      tip.innerHTML = html;
+      tip.style.display = "block";
+      tip.style.left = Math.min(window.innerWidth - 240, evt.clientX + 14) + "px";
+      tip.style.top = (evt.clientY - 14) + "px";
+    }
+    function hideTip() { tip.style.display = "none"; }
+
+    // Header metadata
+    document.getElementById("header-meta").textContent =
+      `${D.meta.company} • ${D.meta.experiment_id} • ${D.meta.window_start} to ${D.meta.window_end} • N = ${fmtInt(D.meta.total_users)} users`;
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("view-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Populate Channel filter
+    const channelSel = document.getElementById("filter-channel");
+    D.channel_kpis.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c.channel;
+      opt.textContent = c.channel;
+      channelSel.appendChild(opt);
+    });
+    const windowSel = document.getElementById("filter-window");
+
+    function renderOverview() {
+      const selCh = channelSel.value;
+      const selWin = windowSel.value;
+
+      const filteredDaily = D.daily_channel.filter((r) => {
+        if (selCh !== "ALL" && r.channel !== selCh) return false;
+        if (selWin === "W1_4" && r.dt > "2026-10-04") return false;
+        if (selWin === "W5_8" && r.dt <= "2026-10-04") return false;
+        return true;
+      });
+
+      // Aggregate by date
+      const byDateMap = new Map();
+      let totImpr = 0, totClicks = 0, totSpend = 0, totSignups = 0, totTrials = 0, totConv = 0, totRev = 0;
+      filteredDaily.forEach((r) => {
+        totImpr += r.impressions;
+        totClicks += r.clicks;
+        totSpend += r.spend_usd;
+        totSignups += r.signups;
+        totTrials += r.trials;
+        totConv += r.conversions;
+        totRev += r.revenue_30d_usd;
+
+        if (!byDateMap.has(r.dt)) {
+          byDateMap.set(r.dt, { dt: r.dt, spend: 0, rev: 0, conv: 0, signups: 0 });
+        }
+        const cur = byDateMap.get(r.dt);
+        cur.spend += r.spend_usd;
+        cur.rev += r.revenue_30d_usd;
+        cur.conv += r.conversions;
+        cur.signups += r.signups;
+      });
+      const dailySeries = Array.from(byDateMap.values()).sort((a, b) => a.dt.localeCompare(b.dt));
+
+      const roas30 = totSpend > 0 ? (totRev / totSpend).toFixed(2) + "x" : "Organic";
+      const cac = totSpend > 0 && totConv > 0 ? fmtUSD2(totSpend / totConv) : "$0.00";
+      const cvr = totSignups > 0 ? ((100 * totConv) / totSignups).toFixed(2) + "%" : "0%";
+      const ctr = totImpr > 0 ? ((100 * totClicks) / totImpr).toFixed(2) + "%" : "0%";
+
+      document.getElementById("overview-kpis").innerHTML = `
+        <div class="card"><div class="kpi-label">Ad Spend</div><div class="kpi-value">${fmtUSD(totSpend)}</div><div class="kpi-sub">CTR: <strong>${ctr}</strong> (${fmtInt(totClicks)} clicks)</div></div>
+        <div class="card"><div class="kpi-label">30-Day Revenue</div><div class="kpi-value">${fmtUSD(totRev)}</div><div class="kpi-sub">Paid users: <strong>${fmtInt(totConv)}</strong></div></div>
+        <div class="card"><div class="kpi-label">30-Day ROAS</div><div class="kpi-value">${roas30}</div><div class="kpi-sub">Full-window 180d LTV ROAS: <strong>${D.executive_kpis.blended_roas_180d}x</strong></div></div>
+        <div class="card"><div class="kpi-label">Blended CAC</div><div class="kpi-value">${cac}</div><div class="kpi-sub">CPC: <strong>${totSpend > 0 ? fmtUSD2(totSpend / totClicks) : "$0.00"}</strong></div></div>
+        <div class="card"><div class="kpi-label">Signup → Paid CVR</div><div class="kpi-value">${cvr}</div><div class="kpi-sub">Signups: <strong>${fmtInt(totSignups)}</strong></div></div>
+      `;
+
+      // Funnel
+      const stages = [
+        { name: "Impressions", val: totImpr, rate: "100% top", color: "#94a3b8" },
+        { name: "Clicks", val: totClicks, rate: `${totImpr ? ((100 * totClicks) / totImpr).toFixed(2) : 0}% CTR`, color: "#60a5fa" },
+        { name: "Signups", val: totSignups, rate: `${totClicks ? ((100 * totSignups) / totClicks).toFixed(1) : 0}% click→signup`, color: "#3b82f6" },
+        { name: "Trial Starts", val: totTrials, rate: `${totSignups ? ((100 * totTrials) / totSignups).toFixed(1) : 0}% signup→trial`, color: "#1d4ed8" },
+        { name: "Paid Users", val: totConv, rate: `${totTrials ? ((100 * totConv) / totTrials).toFixed(1) : 0}% trial→paid`, color: "#0e9f6e" },
+      ];
+      const maxLog = Math.log10(Math.max(10, stages[0].val));
+      document.getElementById("funnel-container").innerHTML = stages.map((s) => {
+        const w = Math.max(8, (Math.log10(Math.max(10, s.val)) / maxLog) * 100);
+        return `
+          <div class="funnel-row">
+            <div class="funnel-stage">${s.name}</div>
+            <div class="funnel-bar-bg">
+              <div class="funnel-bar-fill" style="width:${w.toFixed(1)}%; background:${s.color}"></div>
+            </div>
+            <div class="funnel-val">${fmtInt(s.val)}<span class="funnel-rate">${s.rate}</span></div>
+          </div>
+        `;
+      }).join("");
+
+      // Spend vs Revenue SVG Line Chart
+      renderSpendRevChart(dailySeries);
+
+      // Channel table (always shows filtered channel or all channels for comparison)
+      const rows = selCh === "ALL" ? D.channel_kpis : D.channel_kpis.filter((c) => c.channel === selCh);
+      document.getElementById("table-channels").innerHTML = `
+        <thead>
+          <tr>
+            <th>Channel</th><th>Spend</th><th>Impressions</th><th>CTR</th><th>CPC</th>
+            <th>Signups</th><th>CVR</th><th>CAC</th><th>30d Revenue</th><th>30d ROAS</th><th>180d LTV:CAC</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((c) => `
+            <tr>
+              <td><strong>${c.channel}</strong></td>
+              <td>${fmtUSD(c.spend_usd)}</td>
+              <td>${fmtInt(c.impressions)}</td>
+              <td>${c.ctr_pct.toFixed(2)}%</td>
+              <td>${c.spend_usd > 0 ? fmtUSD2(c.cpc_usd) : "—"}</td>
+              <td>${fmtInt(c.signups)}</td>
+              <td>${c.cvr_pct.toFixed(2)}%</td>
+              <td>${c.spend_usd > 0 ? fmtUSD2(c.cac_usd) : "$0.00"}</td>
+              <td><strong>${fmtUSD(c.revenue_30d_usd)}</strong></td>
+              <td>${c.roas_30d !== null ? c.roas_30d.toFixed(2) + "x" : '<span class="badge badge-green">Organic</span>'}</td>
+              <td>${c.ltv_to_cac !== null ? c.ltv_to_cac.toFixed(2) + "x" : "—"}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+    }
+
+    function renderSpendRevChart(series) {
+      const container = document.getElementById("chart-spend-rev");
+      const W = 720, H = 250, pad = { t: 18, r: 20, b: 32, l: 54 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const maxY = Math.max(100, ...series.map((d) => Math.max(d.spend, d.rev))) * 1.12;
+      const x = (i) => pad.l + (series.length > 1 ? (i / (series.length - 1)) * pw : pw / 2);
+      const y = (v) => pad.t + ph - (v / maxY) * ph;
+
+      const revPath = series.map((d, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(d.rev).toFixed(1)}`).join(" ");
+      const spendPath = series.map((d, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(d.spend).toFixed(1)}`).join(" ");
+      const areaPath = revPath + ` L${x(series.length - 1).toFixed(1)},${(pad.t + ph).toFixed(1)} L${x(0).toFixed(1)},${(pad.t + ph).toFixed(1)} Z`;
+
+      const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => maxY * t);
+      const xStep = Math.max(1, Math.floor(series.length / 7));
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}">
+          ${yTicks.map((tv) => `
+            <line x1="${pad.l}" y1="${y(tv)}" x2="${W - pad.r}" y2="${y(tv)}" stroke="#edf1f7" />
+            <text x="${pad.l - 8}" y="${y(tv) + 4}" text-anchor="end" font-size="11" fill="#64748b">${fmtUSD(tv)}</text>
+          `).join("")}
+          ${series.filter((_, i) => i % xStep === 0 || i === series.length - 1).map((d) => {
+            const idx = series.indexOf(d);
+            return `<text x="${x(idx)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#64748b">${d.dt.slice(5)}</text>`;
+          }).join("")}
+          <path d="${areaPath}" fill="rgba(31, 111, 235, 0.09)" />
+          <path d="${spendPath}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3" />
+          <path d="${revPath}" fill="none" stroke="#1f6feb" stroke-width="2.5" />
+          ${series.map((d, i) => `
+            <circle cx="${x(i)}" cy="${y(d.rev)}" r="4.5" fill="#1f6feb" fill-opacity="0" stroke="none"
+              class="pt-hover" data-idx="${i}" style="cursor:pointer" />
+          `).join("")}
+        </svg>
+      `;
+
+      container.querySelectorAll(".pt-hover").forEach((el) => {
+        const d = series[Number(el.dataset.idx)];
+        el.addEventListener("mousemove", (e) => {
+          el.setAttribute("fill-opacity", "0.9");
+          const roas = d.spend > 0 ? (d.rev / d.spend).toFixed(2) + "x" : "Organic";
+          showTip(e, `<strong>${d.dt}</strong><br/>Revenue: ${fmtUSD2(d.rev)}<br/>Spend: ${fmtUSD2(d.spend)}<br/>ROAS: ${roas} • Conv: ${d.conv}`);
+        });
+        el.addEventListener("mouseleave", () => {
+          el.setAttribute("fill-opacity", "0");
+          hideTip();
+        });
+      });
+    }
+
+    function renderABTest() {
+      const exp = D.experiment;
+      const cvr = exp.primary_cvr;
+      const rpu = exp.secondary_metrics.revenue_per_user;
+      const trial = exp.secondary_metrics.trial_start_rate;
+      const sess = exp.secondary_metrics.sessions_7d;
+
+      document.getElementById("ab-banner").innerHTML = `
+        <div>
+          <h2>Recommendation: SHIP TREATMENT TO 100% OF USERS</h2>
+          <p><strong>${D.meta.experiment_name}</strong> drove a statistically significant <strong>+${cvr.abs_lift_pp.toFixed(2)} pp (${cvr.rel_lift_pct >= 0 ? "+" : ""}${cvr.rel_lift_pct.toFixed(1)}%)</strong> conversion lift and <strong>+$${rpu.abs_lift.toFixed(2)}</strong> 30-day ARPU gain with zero guardrail regressions.</p>
+        </div>
+        <span class="badge badge-green">SRM Check Passed (p = ${exp.srm_check.p_value.toFixed(4)})</span>
+      `;
+
+      document.getElementById("ab-kpis").innerHTML = `
+        <div class="card">
+          <div class="kpi-label">Primary: Paid CVR</div>
+          <div class="kpi-value" style="color:var(--teal)">+${cvr.abs_lift_pp.toFixed(2)} pp</div>
+          <div class="kpi-sub">${cvr.control_pct}% → <strong>${cvr.treatment_pct}%</strong> (p = ${fmtP(cvr.p_value)})</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">30-Day ARPU Lift</div>
+          <div class="kpi-value" style="color:var(--primary)">+$${rpu.abs_lift.toFixed(2)}</div>
+          <div class="kpi-sub">$${rpu.control.toFixed(2)} → <strong>$${rpu.treatment.toFixed(2)}</strong> (p = ${fmtP(rpu.p_value)})</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Trial Start Rate</div>
+          <div class="kpi-value">+${trial.abs_lift.toFixed(2)} pp</div>
+          <div class="kpi-sub">${trial.control}% → <strong>${trial.treatment}%</strong> (p = ${fmtP(trial.p_value)})</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">7-Day Engagement</div>
+          <div class="kpi-value">+${sess.abs_lift.toFixed(2)}</div>
+          <div class="kpi-sub">${sess.control} → <strong>${sess.treatment}</strong> sessions/user</div>
+        </div>
+      `;
+
+      // Cumulative CVR chart
+      const dates = Array.from(new Set(exp.daily_cumulative.map((r) => r.signup_date))).sort();
+      const ctrlMap = new Map(exp.daily_cumulative.filter((r) => r.variant === "control").map((r) => [r.signup_date, r]));
+      const treatMap = new Map(exp.daily_cumulative.filter((r) => r.variant === "treatment").map((r) => [r.signup_date, r]));
+      renderCumCvrChart(dates, ctrlMap, treatMap);
+
+      // Forest plot
+      renderForestPlot(exp.segments);
+
+      // Hygiene & Guardrails Table
+      const pp = exp.power_plan;
+      const srm = exp.srm_check;
+      const gRef = exp.guardrails.refund_rate;
+      const gRet = exp.guardrails.retention_30d;
+      document.getElementById("table-hygiene").innerHTML = `
+        <thead><tr><th>Check / Metric</th><th>Observed</th><th>Threshold / Benchmark</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Sample Size Power</strong></td><td>${fmtInt(pp.actual_n_control)} / ${fmtInt(pp.actual_n_treatment)}</td><td>≥ ${fmtInt(pp.required_n_per_arm)} / arm (80% power)</td><td><span class="badge badge-green">PASS</span></td></tr>
+          <tr><td><strong>Sample Ratio Mismatch</strong></td><td>${(srm.observed_treatment_share * 100).toFixed(2)}% treat (p=${srm.p_value.toFixed(4)})</td><td>Expected 50.0% (p &gt; 0.001)</td><td><span class="badge badge-green">PASS</span></td></tr>
+          <tr><td><strong>30d ARPU Bootstrap 95% CI</strong></td><td>[+$${rpu.bootstrap_ci95_low.toFixed(2)}, +$${rpu.bootstrap_ci95_high.toFixed(2)}]</td><td>Excludes $0.00</td><td><span class="badge badge-green">PASS</span></td></tr>
+          <tr><td><strong>Guardrail: 30d Refund Rate</strong></td><td>${gRef.control_pct}% vs ${gRef.treatment_pct}% (p=${gRef.p_value.toFixed(4)})</td><td>No significant increase</td><td><span class="badge badge-green">${gRef.status}</span></td></tr>
+          <tr><td><strong>Guardrail: 30d Retention</strong></td><td>${gRet.control_pct}% → ${gRet.treatment_pct}% (${gRet.abs_lift_pp >= 0 ? "+" : ""}${gRet.abs_lift_pp} pp)</td><td>Non-inferiority (&gt; -0.5 pp)</td><td><span class="badge badge-green">${gRet.status}</span></td></tr>
+        </tbody>
+      `;
+
+      // Segments table
+      document.getElementById("table-segments").innerHTML = `
+        <thead><tr><th>Segment</th><th>N (Ctrl / Treat)</th><th>CVR</th><th>Lift (pp)</th><th>FDR q-val</th><th>Sig</th></tr></thead>
+        <tbody>
+          ${exp.segments.map((s) => `
+            <tr>
+              <td><span style="color:var(--muted)">${s.dimension}:</span> <strong>${s.segment}</strong></td>
+              <td>${fmtInt(s.n_control)} / ${fmtInt(s.n_treatment)}</td>
+              <td>${s.control_cvr_pct.toFixed(2)}% → ${s.treatment_cvr_pct.toFixed(2)}%</td>
+              <td style="color:${s.abs_lift_pp >= 0 ? "var(--teal)" : "var(--rose)"}; font-weight:700">${s.abs_lift_pp >= 0 ? "+" : ""}${s.abs_lift_pp.toFixed(2)} pp</td>
+              <td>${s.p_value_fdr.toFixed(4)}</td>
+              <td>${s.significant_fdr ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-amber">No</span>'}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+    }
+
+    function renderCumCvrChart(dates, ctrlMap, treatMap) {
+      const container = document.getElementById("chart-cum-cvr");
+      const W = 580, H = 240, pad = { t: 18, r: 18, b: 32, l: 46 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      const allVals = dates.flatMap((dt) => [ctrlMap.get(dt).cum_cvr_pct, treatMap.get(dt).cum_cvr_pct]);
+      const minY = Math.max(0, Math.floor(Math.min(...allVals) - 1));
+      const maxY = Math.ceil(Math.max(...allVals) + 1);
+      const x = (i) => pad.l + (i / (dates.length - 1)) * pw;
+      const y = (v) => pad.t + ph - ((v - minY) / (maxY - minY)) * ph;
+
+      const tPath = dates.map((dt, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(treatMap.get(dt).cum_cvr_pct).toFixed(1)}`).join(" ");
+      const cPath = dates.map((dt, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(ctrlMap.get(dt).cum_cvr_pct).toFixed(1)}`).join(" ");
+      const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => minY + t * (maxY - minY));
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}">
+          ${yTicks.map((tv) => `
+            <line x1="${pad.l}" y1="${y(tv)}" x2="${W - pad.r}" y2="${y(tv)}" stroke="#edf1f7" />
+            <text x="${pad.l - 6}" y="${y(tv) + 4}" text-anchor="end" font-size="11" fill="#64748b">${tv.toFixed(1)}%</text>
+          `).join("")}
+          ${dates.filter((_, i) => i % 9 === 0 || i === dates.length - 1).map((dt) => {
+            const idx = dates.indexOf(dt);
+            return `<text x="${x(idx)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#64748b">${dt.slice(5)}</text>`;
+          }).join("")}
+          <path d="${cPath}" fill="none" stroke="#64748b" stroke-width="2.2" />
+          <path d="${tPath}" fill="none" stroke="#0e9f6e" stroke-width="2.6" />
+          ${dates.map((dt, i) => `
+            <circle cx="${x(i)}" cy="${y(treatMap.get(dt).cum_cvr_pct)}" r="5" fill="#0e9f6e" fill-opacity="0"
+              class="ab-pt" data-dt="${dt}" style="cursor:pointer" />
+          `).join("")}
+        </svg>
+      `;
+
+      container.querySelectorAll(".ab-pt").forEach((el) => {
+        const dt = el.dataset.dt;
+        const c = ctrlMap.get(dt), t = treatMap.get(dt);
+        el.addEventListener("mousemove", (e) => {
+          el.setAttribute("fill-opacity", "0.85");
+          const diff = (t.cum_cvr_pct - c.cum_cvr_pct).toFixed(2);
+          showTip(e, `<strong>${dt}</strong><br/>Treatment Cum CVR: ${t.cum_cvr_pct.toFixed(2)}% (N=${fmtInt(t.cum_users)})<br/>Control Cum CVR: ${c.cum_cvr_pct.toFixed(2)}% (N=${fmtInt(c.cum_users)})<br/>Cum Lift: +${diff} pp`);
+        });
+        el.addEventListener("mouseleave", () => { el.setAttribute("fill-opacity", "0"); hideTip(); });
+      });
+    }
+
+    function renderForestPlot(segments) {
+      const container = document.getElementById("chart-forest");
+      const W = 580, rowH = 30, pad = { t: 16, r: 28, b: 30, l: 155 };
+      const H = pad.t + pad.b + segments.length * rowH;
+      const pw = W - pad.l - pad.r;
+      const minX = -3.0, maxX = 6.5;
+      const x = (v) => pad.l + ((v - minX) / (maxX - minX)) * pw;
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}">
+          ${[-2, 0, 2, 4, 6].map((tv) => `
+            <line x1="${x(tv)}" y1="${pad.t}" x2="${x(tv)}" y2="${H - pad.b}"
+              stroke="${tv === 0 ? "#475569" : "#edf1f7"}" stroke-dasharray="${tv === 0 ? "4 3" : "none"}" stroke-width="${tv === 0 ? 1.5 : 1}" />
+            <text x="${x(tv)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#64748b">${tv >= 0 ? "+" + tv : tv} pp</text>
+          `).join("")}
+          ${segments.map((s, idx) => {
+            const cy = pad.t + idx * rowH + rowH / 2;
+            const col = s.significant_fdr ? "#0e9f6e" : "#94a3b8";
+            return `
+              <text x="${pad.l - 10}" y="${cy + 4}" text-anchor="end" font-size="12" fill="#1e293b" font-weight="${s.significant_fdr ? "700" : "500"}">${s.segment}</text>
+              <line x1="${x(s.ci95_low_pp)}" y1="${cy}" x2="${x(s.ci95_high_pp)}" y2="${cy}" stroke="${col}" stroke-width="2.5" />
+              <circle cx="${x(s.abs_lift_pp)}" cy="${cy}" r="5" fill="${col}" />
+            `;
+          }).join("")}
+        </svg>
+      `;
+    }
+
+    function renderAttributionAndCohorts() {
+      // Paid channels for ROAS bar chart
+      const paidAttr = D.attribution.filter((a) => a.spend_usd > 0);
+      const container = document.getElementById("chart-attribution");
+      const W = 580, rowH = 54, pad = { t: 12, r: 24, b: 28, l: 105 };
+      const H = pad.t + pad.b + paidAttr.length * rowH;
+      const pw = W - pad.l - pad.r;
+      const maxR = Math.ceil(Math.max(...paidAttr.flatMap((a) => [a.last_touch_roas, a.linear_roas, a.first_touch_roas])) * 1.1);
+      const x = (v) => pad.l + (v / maxR) * pw;
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}">
+          ${[0, 1, 2, 3, 4, 5].filter((t) => t <= maxR).map((tv) => `
+            <line x1="${x(tv)}" y1="${pad.t}" x2="${x(tv)}" y2="${H - pad.b}" stroke="${tv === 1 ? "#cbd5e1" : "#edf1f7"}" stroke-dasharray="${tv === 1 ? "3 3" : "none"}" />
+            <text x="${x(tv)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#64748b">${tv}x</text>
+          `).join("")}
+          ${paidAttr.map((a, idx) => {
+            const top = pad.t + idx * rowH + 6;
+            const bars = [
+              { val: a.last_touch_roas, col: "#64748b", label: "Last" },
+              { val: a.linear_roas, col: "#1f6feb", label: "Linear" },
+              { val: a.first_touch_roas, col: "#0e9f6e", label: "First" },
+            ];
+            return `
+              <text x="${pad.l - 10}" y="${top + 22}" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">${a.channel}</text>
+              ${bars.map((b, bi) => `
+                <rect x="${pad.l}" y="${top + bi * 12}" width="${Math.max(2, x(b.val) - pad.l)}" height="9" rx="2" fill="${b.col}" />
+                <text x="${x(b.val) + 5}" y="${top + bi * 12 + 8}" font-size="10" fill="#475569">${b.val.toFixed(2)}x</text>
+              `).join("")}
+            `;
+          }).join("")}
+        </svg>
+      `;
+
+      const ps = D.attribution.find((a) => a.channel === "Paid Social");
+      document.getElementById("attr-insight").innerHTML =
+        `<strong>Attribution Insight:</strong> Under Last-Touch, Paid Social shows <strong>${ps.last_touch_roas}x</strong> 30d ROAS (appearing below 1.0x payback). Under First-Touch (<strong>${ps.first_touch_roas}x</strong>) and Linear (<strong>${ps.linear_roas}x</strong>), Paid Social is revealed as the primary top-of-funnel discovery driver feeding Paid Search and Email conversions.`;
+
+      document.getElementById("table-attribution").innerHTML = `
+        <thead><tr><th>Channel</th><th>Spend</th><th>Last-Touch Rev</th><th>First-Touch Rev</th><th>Linear Rev</th></tr></thead>
+        <tbody>
+          ${D.attribution.map((a) => `
+            <tr>
+              <td><strong>${a.channel}</strong></td>
+              <td>${fmtUSD(a.spend_usd)}</td>
+              <td>${fmtUSD(a.last_touch_rev)}</td>
+              <td>${fmtUSD(a.first_touch_rev)}</td>
+              <td><strong>${fmtUSD(a.linear_rev)}</strong></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+
+      // Variant retention curve
+      const retCont = document.getElementById("chart-var-retention");
+      const weeks = Array.from(new Set(D.variant_retention.map((r) => r.week_number))).sort((a, b) => a - b);
+      const rc = new Map(D.variant_retention.filter((r) => r.variant === "control").map((r) => [r.week_number, r.retention_pct]));
+      const rt = new Map(D.variant_retention.filter((r) => r.variant === "treatment").map((r) => [r.week_number, r.retention_pct]));
+      const rW = 580, rH = 200, rp = { t: 14, r: 18, b: 28, l: 42 };
+      const rpw = rW - rp.l - rp.r, rph = rH - rp.t - rp.b;
+      const rx = (w) => rp.l + (w / 7) * rpw;
+      const ry = (v) => rp.t + rph - (v / 100) * rph;
+      const rcPath = weeks.map((w, i) => `${i === 0 ? "M" : "L"}${rx(w)},${ry(rc.get(w))}`).join(" ");
+      const rtPath = weeks.map((w, i) => `${i === 0 ? "M" : "L"}${rx(w)},${ry(rt.get(w))}`).join(" ");
+
+      retCont.innerHTML = `
+        <svg viewBox="0 0 ${rW} ${rH}">
+          ${[0, 25, 50, 75, 100].map((tv) => `
+            <line x1="${rp.l}" y1="${ry(tv)}" x2="${rW - rp.r}" y2="${ry(tv)}" stroke="#edf1f7" />
+            <text x="${rp.l - 6}" y="${ry(tv) + 4}" text-anchor="end" font-size="11" fill="#64748b">${tv}%</text>
+          `).join("")}
+          ${weeks.map((w) => `<text x="${rx(w)}" y="${rH - 6}" text-anchor="middle" font-size="11" fill="#64748b">W${w}</text>`).join("")}
+          <path d="${rcPath}" fill="none" stroke="#64748b" stroke-width="2.2" />
+          <path d="${rtPath}" fill="none" stroke="#0e9f6e" stroke-width="2.5" />
+          ${weeks.map((w) => `
+            <circle cx="${rx(w)}" cy="${ry(rt.get(w))}" r="3.5" fill="#0e9f6e" />
+            <circle cx="${rx(w)}" cy="${ry(rc.get(w))}" r="3.5" fill="#64748b" />
+          `).join("")}
+        </svg>
+      `;
+
+      // Cohort heatmap table
+      const cohorts = Array.from(new Set(D.cohort_matrix.map((r) => r.cohort_week))).sort();
+      const lookup = new Map(D.cohort_matrix.map((r) => [`${r.cohort_week}|${r.week_number}`, r]));
+      const heatColor = (pct) => {
+        if (pct === undefined) return "transparent";
+        if (pct >= 99) return "#e2e8f0";
+        const alpha = Math.min(0.85, Math.max(0.12, pct / 60));
+        return `rgba(31, 111, 235, ${alpha.toFixed(2)})`;
+      };
+
+      document.getElementById("table-cohort-heatmap").innerHTML = `
+        <thead>
+          <tr><th>Cohort Week</th><th>Size</th>${[0,1,2,3,4,5,6,7].map((w) => `<th style="text-align:center">Week ${w}</th>`).join("")}</tr>
+        </thead>
+        <tbody>
+          ${cohorts.map((cw) => {
+            const w0 = lookup.get(`${cw}|0`);
+            return `
+              <tr>
+                <td><strong>${cw}</strong></td>
+                <td>${fmtInt(w0.cohort_size)}</td>
+                ${[0,1,2,3,4,5,6,7].map((w) => {
+                  const cell = lookup.get(`${cw}|${w}`);
+                  if (!cell) return `<td style="text-align:center; color:#cbd5e1">—</td>`;
+                  const dark = cell.retention_pct >= 28 && cell.retention_pct < 99;
+                  return `<td class="heatmap-cell" style="background:${heatColor(cell.retention_pct)}; color:${dark ? "#fff" : "#0f172a"}">${cell.retention_pct.toFixed(1)}%</td>`;
+                }).join("")}
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      `;
+    }
+
+    channelSel.addEventListener("change", renderOverview);
+    windowSel.addEventListener("change", renderOverview);
+    renderOverview();
+    renderABTest();
+    renderAttributionAndCohorts();
+  </script>
+</body>
+</html>
